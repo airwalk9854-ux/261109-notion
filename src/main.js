@@ -1,6 +1,7 @@
 import './style.css'
 
 const configuredApiKey = import.meta.env.VITE_OPENAI_API_KEY?.trim() || ''
+const demoMode = import.meta.env.MODE === 'demo'
 const model = 'gpt-5-mini'
 const googleFormEndpoint = 'https://docs.google.com/forms/d/e/1FAIpQLSdsz-nFEDm7KIGQtdBi9Pu_L9qdux9Q5Ppu5rtn_pMAdwI9SA/formResponse'
 const moods = [
@@ -11,6 +12,14 @@ const moods = [
   { id: 'weight', title: '중압감과 삶의 무게', detail: '해야 할 일이 버겁게 느껴져요', colors: '갈색과 그라데이션', swatch: 'weight' },
   { id: 'calm', title: '평온과 치유', detail: '천천히 숨을 고르고 싶어요', colors: '연초록과 하늘색', swatch: 'calm' },
 ]
+const demoMessages = {
+  anger: '화가 난 마음도 네가 소중하게 여기는 것이 있다는 신호일 수 있어요. 잠깐 숨을 고르고, 지금 느끼는 마음을 천천히 살펴봐도 괜찮아요.',
+  joy: '기쁜 순간을 마음껏 누려도 좋아요. 오늘의 반짝이는 기분이 오래 기억될 수 있도록 작은 장면 하나를 간직해 보세요.',
+  sadness: '마음이 가라앉는 날에는 서두르지 않아도 괜찮아요. 오늘을 버텨낸 것만으로도 충분히 애쓰고 있어요.',
+  anxiety: '걱정이 한꺼번에 밀려오면 지금 할 수 있는 작은 일 하나만 바라봐도 좋아요. 모든 답을 지금 당장 찾지 않아도 괜찮아요.',
+  weight: '해야 할 일이 무겁게 느껴질 때는 잠시 쉬어 가도 괜찮아요. 하나씩 나누어 보면 지금보다 조금 가벼워질 수 있어요.',
+  calm: '지금의 평온을 천천히 느껴보세요. 당신은 쉬어 갈 자격이 있고, 회복하는 시간도 앞으로 나아가는 시간이에요.',
+}
 
 document.querySelector('#app').innerHTML = `
   <header class="topbar"><a class="wordmark" href="#top" aria-label="마음의 색 홈">마음의 색<span> / COLOR STUDY</span></a><div class="api-controls"><div class="api-state" id="api-state" role="status" aria-live="polite"><i></i><span>키 미설정</span></div><button id="check-api" class="check-api" type="button">API 연결 확인</button></div></header>
@@ -26,10 +35,10 @@ document.querySelector('#app').innerHTML = `
       <aside class="result-panel" data-mood="anger" aria-live="polite"><div class="result-top"><p class="kicker">02 / 마음의 응답</p><span class="spark" aria-hidden="true">✳</span></div><div id="result-content" class="result-content"><span class="result-index">A NOTE FOR YOU</span><h2>마음을 고르면<br>응원이 도착해요.</h2><p>어떤 감정이든 괜찮아요.<br>지금의 마음을 그대로 들여다봐요.</p></div><div class="result-bottom"><span>당신의 감정은 소중합니다.</span><span>COLOR STUDY · 2026</span></div></aside>
     </section>
     <div id="record-submit" class="record-submit" hidden><button id="submit-record" class="send-button" type="button"><span>감정 기록 Google Form에 제출</span><span aria-hidden="true">↗</span></button><p id="submit-status" role="status" aria-live="polite"></p></div>
-    <section class="key-entry" id="key-entry" hidden aria-label="API 키 설정"><label for="api-key">OpenAI API 키</label><input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><p>키는 이 페이지에서만 사용하며 저장하지 않습니다. 연결 확인을 눌러 실제 요청을 확인할 수 있어요.</p></section>
-    <p class="privacy-note">학년·반·번호·이름·감정·문구는 제출할 때 Google Form으로 전송됩니다. 응원 문구 생성 요청에는 학생 정보가 포함되지 않습니다.</p>
+    ${demoMode ? '' : '<section class="key-entry" id="key-entry" hidden aria-label="API 키 설정"><label for="api-key">OpenAI API 키</label><input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="OpenAI API key"><p>키는 이 페이지에서만 사용하며 저장하지 않습니다. 연결 확인을 눌러 실제 요청을 확인할 수 있어요.</p></section>'}
+    <p class="privacy-note">${demoMode ? '데모 버전에서는 OpenAI API 요청과 Google Form 전송을 하지 않습니다.' : '학년·반·번호·이름·감정·문구는 제출할 때 Google Form으로 전송됩니다. 응원 문구 생성 요청에는 학생 정보가 포함되지 않습니다.'}</p>
   </main>
-  <footer><span>마음의 색 — 작은 감정 기록</span><span>Responses API · ${model}</span></footer>
+  <footer><span>마음의 색 — 작은 감정 기록</span><span>${demoMode ? '데모 응답 · API 호출 없음' : `Responses API · ${model}`}</span></footer>
 `
 
 const state = document.querySelector('#api-state')
@@ -52,7 +61,7 @@ let student = null
 let formSubmitted = false
 
 function getApiKey() {
-  return keyInput.value.trim() || configuredApiKey
+  return keyInput?.value.trim() || configuredApiKey
 }
 
 function setState(label, kind = '') {
@@ -60,9 +69,13 @@ function setState(label, kind = '') {
   state.querySelector('span').textContent = label
 }
 
-if (!configuredApiKey) keyEntry.hidden = false
-if (!getApiKey()) setState('키 미설정')
-else setState('연결 미확인')
+if (demoMode) {
+  checkButton.hidden = true
+  setState('데모 모드')
+} else {
+  if (!configuredApiKey) keyEntry.hidden = false
+  setState(getApiKey() ? '연결 미확인' : '키 미설정')
+}
 
 studentForm.addEventListener('submit', (event) => {
   event.preventDefault()
@@ -90,6 +103,10 @@ document.querySelector('#edit-student').addEventListener('click', () => {
 
 submitRecordButton.addEventListener('click', async () => {
   if (!student || pending || formSubmitted) return
+  if (demoMode) {
+    submitStatus.textContent = '데모 버전에서는 Google Form으로 실제 전송하지 않았습니다.'
+    return
+  }
 
   const params = new URLSearchParams()
   params.set('entry.1091739921', student.grade)
@@ -121,11 +138,12 @@ submitRecordButton.addEventListener('click', async () => {
   }
 })
 
-keyInput.addEventListener('input', () => {
+keyInput?.addEventListener('input', () => {
   if (!configuredApiKey) setState(getApiKey() ? '연결 미확인' : '키 미설정')
 })
 
 checkButton.addEventListener('click', async () => {
+  if (demoMode) return
   if (pending) return
   const apiKey = getApiKey()
   if (!apiKey) {
@@ -197,6 +215,23 @@ function explainError(status, apiMessage) {
 
 sendButton.addEventListener('click', async () => {
   if (pending) return
+  if (demoMode) {
+    pending = true
+    const requestedMood = selectedMood
+    sendButton.disabled = true
+    document.querySelectorAll('.mood-option').forEach((option) => { option.disabled = true })
+    sendButton.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>응원 문구를 준비하고 있어요</span>'
+    result.innerHTML = '<span class="result-index">DEMO RESPONSE</span><h2>마음을 살펴보고 있어요.</h2><p class="loading-copy">잠시만 기다려 주세요.</p>'
+    setState('데모 모드')
+    await new Promise((resolve) => window.setTimeout(resolve, 450))
+    result.innerHTML = `<span class="result-index">DEMO RESPONSE · API 미사용</span><h2>${requestedMood.title}</h2><p class="message-text"></p>`
+    result.querySelector('.message-text').textContent = demoMessages[requestedMood.id]
+    pending = false
+    sendButton.disabled = false
+    document.querySelectorAll('.mood-option').forEach((option) => { option.disabled = false })
+    sendButton.innerHTML = '<span>응원 메시지 받기</span><span aria-hidden="true">↗</span>'
+    return
+  }
   const apiKey = getApiKey()
   if (!apiKey) {
     setState('키 미설정')

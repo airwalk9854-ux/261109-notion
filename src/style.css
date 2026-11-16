@@ -144,12 +144,12 @@ textarea::placeholder { color: var(--color-92938d); }
 .send-button:hover { background: var(--color-41433f); }
 .send-button:disabled { cursor: wait; background: var(--color-777873); color: var(--color-e8e9e4); border-color: var(--color-777873); }
 .result-panel { min-height: 463px; display: flex; flex-direction: column; justify-content: space-between; margin-top: 30px; padding: 22px 25px 18px; border: 1px solid var(--line); background: var(--surface); transition: background-color 180ms ease; }
-.result-panel[data-mood="anger"] { background: var(--color-f3e9e6); }
-.result-panel[data-mood="joy"] { background: var(--color-f2f0e3); }
-.result-panel[data-mood="sadness"] { background: var(--color-e9edf1); }
-.result-panel[data-mood="anxiety"] { background: var(--color-eae9e7); }
-.result-panel[data-mood="weight"] { background: var(--color-eeeae4); }
-.result-panel[data-mood="calm"] { background: var(--color-e9efec); }
+.result-panel[data-mood="anger"] { background: linear-gradient(135deg, #f2d2c7 0%, #efb89e 52%, #f4dfd4 100%); }
+.result-panel[data-mood="joy"] { background: linear-gradient(135deg, #f5e8b9 0%, #f0d6b6 27%, #ebd3d8 54%, #ddd4e8 76%, #cce3e7 100%); }
+.result-panel[data-mood="sadness"] { background: linear-gradient(135deg, #c9d7e5 0%, #d3d8de 55%, #e0dfdb 100%); }
+.result-panel[data-mood="anxiety"] { background: linear-gradient(135deg, #d5d1ce 0%, #c1aaa7 46%, #ba7773 100%); }
+.result-panel[data-mood="weight"] { background: linear-gradient(135deg, #e2d4c4 0%, #c4a990 52%, #ae8f75 100%); }
+.result-panel[data-mood="calm"] { background: linear-gradient(135deg, #d5e4ce 0%, #c9e2d9 48%, #bfdee7 100%); }
 .result-top { display: flex; justify-content: space-between; align-items: center; }
 .result-top .kicker { margin: 0; }
 .spark { color: var(--color-646660); font-size: 22px; }

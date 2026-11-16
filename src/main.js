@@ -1,6 +1,6 @@
 import './style.css'
 
-const apiKey = import.meta.env.VITE_OPENAI_API_KEY?.trim()
+const configuredApiKey = import.meta.env.VITE_OPENAI_API_KEY?.trim() || ''
 const model = 'gpt-5-mini'
 const moods = [
   { id: 'anger', title: '분노', detail: '화가 나고 마음이 뜨거워요', colors: '빨강과 주황', swatch: 'anger' },
@@ -22,6 +22,7 @@ document.querySelector('#app').innerHTML = `
       </div>
       <aside class="result-panel" data-mood="anger" aria-live="polite"><div class="result-top"><p class="kicker">02 / 마음의 응답</p><span class="spark" aria-hidden="true">✳</span></div><div id="result-content" class="result-content"><span class="result-index">A NOTE FOR YOU</span><h2>마음을 고르면<br>응원이 도착해요.</h2><p>어떤 감정이든 괜찮아요.<br>지금의 마음을 그대로 들여다봐요.</p></div><div class="result-bottom"><span>당신의 감정은 소중합니다.</span><span>COLOR STUDY · 2026</span></div></aside>
     </section>
+    <section class="key-entry" id="key-entry" hidden aria-label="API 키 설정"><label for="api-key">OpenAI API 키</label><input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><p>키는 이 페이지에서만 사용하며 저장하지 않습니다. 연결 확인을 눌러 실제 요청을 확인할 수 있어요.</p></section>
     <p class="privacy-note">이 실습은 브라우저에서 OpenAI API를 직접 호출합니다. 입력한 내용은 메시지 생성 요청에 포함됩니다.</p>
   </main>
   <footer><span>마음의 색 — 작은 감정 기록</span><span>Responses API · ${model}</span></footer>
@@ -31,19 +32,31 @@ const state = document.querySelector('#api-state')
 const sendButton = document.querySelector('#send-button')
 const checkButton = document.querySelector('#check-api')
 const result = document.querySelector('#result-content')
+const keyEntry = document.querySelector('#key-entry')
+const keyInput = document.querySelector('#api-key')
 let selectedMood = moods[0]
 let pending = false
+
+function getApiKey() {
+  return keyInput.value.trim() || configuredApiKey
+}
 
 function setState(label, kind = '') {
   state.className = `api-state${kind ? ` ${kind}` : ''}`
   state.querySelector('span').textContent = label
 }
 
-if (!apiKey) setState('키 미설정')
+if (!configuredApiKey) keyEntry.hidden = false
+if (!getApiKey()) setState('키 미설정')
 else setState('연결 미확인')
+
+keyInput.addEventListener('input', () => {
+  if (!configuredApiKey) setState(getApiKey() ? '연결 미확인' : '키 미설정')
+})
 
 checkButton.addEventListener('click', async () => {
   if (pending) return
+  const apiKey = getApiKey()
   if (!apiKey) {
     setState('키 미설정')
     result.innerHTML = '<span class="result-index">API KEY REQUIRED</span><h2>키를 먼저 설정해 주세요.</h2><p>프로젝트 루트의 .env.local에 API 키를 입력한 다음 개발 서버를 다시 시작해 주세요.</p>'
@@ -105,6 +118,7 @@ function explainError(status, apiMessage) {
 
 sendButton.addEventListener('click', async () => {
   if (pending) return
+  const apiKey = getApiKey()
   if (!apiKey) {
     setState('키 미설정')
     result.innerHTML = '<span class="result-index">API KEY REQUIRED</span><h2>키를 먼저 설정해 주세요.</h2><p>프로젝트 루트의 .env.local에 API 키를 입력한 다음 개발 서버를 다시 시작해 주세요.</p>'
